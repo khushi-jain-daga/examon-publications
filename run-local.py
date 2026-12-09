@@ -94,7 +94,7 @@ class Handler(SimpleHTTPRequestHandler):
             except (sqlite3.Error,OSError): return self.err(500,'Local database or storage error')
         if self.command not in ('GET','HEAD'): return self.err(405,'Method not allowed')
         # Serve only storefront assets and public pages, not source/setup/private files.
-        if path not in ('/','/index.html','/book.html','/info.html','/robots.txt') and not path.startswith(('/assets/','/books/','/admin/')): return self.err(404,'Not found')
+        if path not in ('/','/index.html','/book.html','/info.html','/robots.txt','/sitemap.xml') and not path.startswith(('/assets/','/books/','/admin/')): return self.err(404,'Not found')
         target=Path(self.translate_path(path)).resolve()
         if not target.is_relative_to(ROOT) or any(p.startswith('.') for p in target.relative_to(ROOT).parts):return self.err(403,'Not allowed')
         if target.is_dir() and not (target/'index.html').is_file():return self.err(404,'Not found')
