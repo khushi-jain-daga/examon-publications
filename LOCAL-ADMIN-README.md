@@ -1,0 +1,11 @@
+# EXAMON local authenticated admin + hero artwork
+
+This cumulative local patch includes the latest navbar/footer, categories, catalogue, moving hero and Launch Setup changes. No cloud resources or Git commits are required to use it.
+
+1. Stop the running `python -m http.server 3001` server (Ctrl+C). Extract the ZIP into the existing repository root. Do not hard-reset local work.
+2. In PowerShell, from `E:\examon-publications`, run `python run-local.py` (Python 3.10+). On first launch, enter your owner email and choose a password of at least 12 characters, then confirm it. The password is hashed, not written to config.js. Never share your password in chat or Git.
+3. Open http://localhost:3001/admin/ and sign in. Launch Setup opens automatically. The four supplied banners are seeded for a new database. Replace a banner directly, or upload multiple images. New banners initially link to /books/; use Edit title & link for their destination. Save Draft and Publish when ready. Refresh http://localhost:3001/ to see the published changes.
+4. Data persists at `%USERPROFILE%\.examon-publications-local\publication.sqlite3` and its `media` directory, outside the repository. Back up that whole directory before migrations. Existing browser-only demo edits are NOT automatically imported; the demo store is left untouched. The server listens on 127.0.0.1 only. If localhost cannot resolve IPv4, use http://127.0.0.1:3001/ consistently for both website and admin.
+
+## Boundaries
+This is a genuine local owner account and local data store, not a production server or a Supabase project. Do not expose the development server over a LAN or the internet. It implements the current admin's required local endpoints, not a full Supabase service. Local uploaded media can be read on localhost; do not upload confidential material. Analytics collection is not implemented on the local server. Local draft/published data and uploaded files will need export and migration into the approved dedicated cloud backend; they are not automatically synced to GitHub or Vercel. The four supplied banners are repository assets and will transfer normally with a future deployment. Production configuration remains unchanged. Supabase owner auth and RLS integration tests are still required before cloud editing is enabled.
