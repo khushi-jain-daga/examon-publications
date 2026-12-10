@@ -8,8 +8,7 @@ module.exports=S.guard(async(req,res)=>{
  return S.reply(res,200,{settings:{enabled:S.ready(s)&&S.env.CASHFREE_ENV?.toLowerCase()==='sandbox',shipping_pins:pins.map(x=>x.pin),shipping_paise:s.shipping_fee_paise,free_over_paise:s.free_shipping_threshold_paise,merchant_confirmed:s.merchant_confirmed,policy_confirmed:s.policy_confirmed,shipping_confirmed:s.shipping_confirmed,policy_version:s.policy_version,checkout_enabled:s.checkout_enabled===true,cashfree_sandbox:S.env.CASHFREE_ENV?.toLowerCase()==='sandbox',cashfree_configured:!!(S.env.CASHFREE_APP_ID&&S.env.CASHFREE_SECRET_KEY)},products:products.map(S.productRow),orders:mapped,catalogue_initialized:!!live[0]?.payload,books:(live[0]?.payload?.books||[]).filter(b=>b.status==='published').map(b=>({id:String(b.id),title:b.title})),outbox:outbox.map(n=>({...n,kind:n.event_key}))});
  }
  if(req.method!=='POST')S.fail(405,'Method not allowed');if(req.headers.origin&&req.headers.origin!==S.baseSite())S.fail(403,'Origin not allowed');const p=await S.json(req);
- if(action==='sandbox-create')return S.reply(res,200,await T.create());
- if(action==='sandbox-status')return S.reply(res,200,await T.status(p.id));
+ if(action==='sandbox-create'||action==='sandbox-status'){try{return S.reply(res,200,action==='sandbox-create'?await T.create():await T.status(p.id))}catch(e){return S.reply(res,502,T.diagnostic(e))}}
  if(action==='add-pins'){
   const pins=Array.isArray(p.pins)?[...new Set(p.pins.map(S.pin))]:[];if(!pins.length||pins.length>1000||p.confirmed!==true)S.fail(400,'Explicitly confirm actual serviceability and enter 1–1000 PIN codes');
   const s=await S.settings();if(s.checkout_enabled)S.fail(409,'Disable checkout before changing serviceability');
