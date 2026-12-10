@@ -86,7 +86,7 @@ class Handler(SimpleHTTPRequestHandler):
     def dispatch(self):
         if not self.allowed(): return self.err(403,'Local access only')
         u=urlsplit(self.path); path=unquote(u.path); q=parse_qs(u.query)
-        if path=='/config.js' and self.command in ('GET','HEAD'):
+        if path in ('/config.js','/api/public-config') and self.command in ('GET','HEAD'):
             return self.send_data(200,b"window.EXAMON_CONFIG={url:'/_local-api',publishableKey:'local-public-key',localBackend:true};",'application/javascript')
         if path.startswith(PREFIX+'/'):
             try: return self.api(path[len(PREFIX):],q)

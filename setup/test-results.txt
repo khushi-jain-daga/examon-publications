@@ -1,0 +1,88 @@
+TAP version 13
+# Subtest: cart validation and duplicate quantities
+ok 1 - cart validation and duplicate quantities
+  ---
+  duration_ms: 1.795492
+  type: 'test'
+  ...
+# Subtest: amounts and access keys
+ok 2 - amounts and access keys
+  ---
+  duration_ms: 0.58259
+  type: 'test'
+  ...
+# Subtest: webhook signature uses exact raw bytes
+ok 3 - webhook signature uses exact raw bytes
+  ---
+  duration_ms: 0.732947
+  type: 'test'
+  ...
+# Subtest: live payments blocked
+ok 4 - live payments blocked
+  ---
+  duration_ms: 0.32428
+  type: 'test'
+  ...
+# Subtest: paid requires provider matching amount, currency and payment ID
+ok 5 - paid requires provider matching amount, currency and payment ID
+  ---
+  duration_ms: 21.380599
+  type: 'test'
+  ...
+# Subtest: amount mismatch routed to review
+ok 6 - amount mismatch routed to review
+  ---
+  duration_ms: 1.246152
+  type: 'test'
+  ...
+# Subtest: active order never releases stock after failed attempt
+ok 7 - active order never releases stock after failed attempt
+  ---
+  duration_ms: 0.433725
+  type: 'test'
+  ...
+# Subtest: expired provider order invokes release observation
+ok 8 - expired provider order invokes release observation
+  ---
+  duration_ms: 0.545544
+  type: 'test'
+  ...
+# Subtest: new Supabase secret goes only in apikey header
+ok 9 - new Supabase secret goes only in apikey header
+  ---
+  duration_ms: 1.182726
+  type: 'test'
+  ...
+# Subtest: order ownership rejected without matching key
+ok 10 - order ownership rejected without matching key
+  ---
+  duration_ms: 1.16559
+  type: 'test'
+  ...
+# Subtest: safe order excludes private customer and hashes
+ok 11 - safe order excludes private customer and hashes
+  ---
+  duration_ms: 0.253102
+  type: 'test'
+  ...
+# Subtest: owner role required
+ok 12 - owner role required
+  ---
+  duration_ms: 0.523281
+  type: 'test'
+  ...
+# Subtest: webhook endpoint rejects bad signatures
+ok 13 - webhook endpoint rejects bad signatures
+  ---
+  duration_ms: 19.355531
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 112.00235

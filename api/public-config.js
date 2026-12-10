@@ -1,0 +1,2 @@
+'use strict';
+module.exports=(req,res)=>{const url=process.env.SUPABASE_URL||'',candidate=process.env.SUPABASE_PUBLISHABLE_KEY||'',key=candidate.startsWith('sb_publishable_')?candidate:'';res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/javascript; charset=utf-8');res.setHeader('X-Content-Type-Options','nosniff');if(req.method!=='GET'&&req.method!=='HEAD'){res.statusCode=405;return res.end()}res.end('window.EXAMON_CONFIG='+JSON.stringify({url,publishableKey:key}).replace(/</g,'\\u003c')+';')};

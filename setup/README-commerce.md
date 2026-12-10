@@ -1,0 +1,36 @@
+# Examon Publications — consolidated backend build (sandbox)
+
+This is an additive integration for the existing static storefront and publication CMS. It does not replace its design, artwork, public catalogue, admin studio or Supabase content tables. No credentials are included, no payment account is created and no deployment occurs automatically.
+
+## Installation and activation
+1. Run the supplied `install-examon-backend.py` against the existing repository. It makes an external timestamped backup and applies all additions in one operation. No Git commit, push or deployment is performed. It adds a Direct orders link and Commerce Studio link without replacing the current website.
+2. In the **dedicated Publications Supabase project**, verify the existing `ep_publication_live` and `ep_publication_members` tables and your authenticated owner's role. Open SQL Editor and execute `setup/commerce.sql` as a single transaction. This creates new `ep_shop_*` tables and service-role-only functions, not a destructive migration. Do not run on the main Education database. Verify tables/functions exist and grants exclude anon/authenticated. The migration was reviewed but not executed against a real PostgreSQL/Supabase instance in this environment.
+3. In Vercel, verify the correct project/domain and existing variables: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (sb_publishable_), `SUPABASE_SECRET_KEY`, `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `CASHFREE_ENV=sandbox`, `SITE_URL=https://publication.examoneducation.com`, `CASHFREE_ABANDONED_CHECKOUT_SECRET`. The last variable is reserved; abandoned checkout is not implemented. No additional paid service or API-version variable required. Never expose secret keys. The screenshot shows Production-only variables; a Preview deployment will need equivalent sandbox credentials on its own target. Confirm this is the intended Vercel project before deployment; earlier connector results did not match the screenshot.
+4. Use an approved staging deployment for real service tests. Deploying to the existing production branch might auto-publish. Checkout defaults to disabled, and all Cashfree operations reject production mode. Do not enable the sandbox checkout on a public storefront for actual customers; use test data only.
+5. Cashfree: in **sandbox**, use `https://publication.examoneducation.com/api/cashfree/webhook`, version `2025-01-01`, default retry, success/failed/user dropped payment/refund/auto refund events. The abandoned checkout event has a distinct secret/token mechanism whose exact wire format was not verified; **deselect abandoned checkout before testing**. Auto refund without a corresponding merchant refund record flags the order for owner review, rather than treating it as an ordinary refund. Do not alter other merchant endpoints. Verify an actual signed webhook delivery after deploy. `notify_url` is also specified in create order; repeated deliveries are safe for core payment transitions.
+6. Open `/admin/commerce/`, sign in as the existing Publications owner, publish book(s) in the original admin if needed, enter confirmed authorized prices, MRP, stock changes and weights. Enter actual serviceable PINs, shipping fee and optional threshold/coupons. Enable sandbox checkout only when test data is ready. Do not enter real customer information. Open `/commerce/` and use Cashfree test payment methods.
+
+## What is implemented
+- Existing catalog CMS config via `/api/public-config` (public URL/key only); no existing CMS tables changed.
+- Owner-only commerce dashboard, published-book selection, independent stock ledger, flat shipping by explicitly approved six-digit PIN, coupon rules, manual dispatch/AWB/tracking and full sandbox refunds. Stock adjustments are deltas, so concurrent reservations do not get overwritten.
+- Multi-book cart/quote/checkout, server-controlled integer-paise amounts, atomic stock reservation, order access keys (hashed in database), payment sessions with deterministic idempotency key, order status, cancellation/return requests.
+- Cashfree 2025-01-01 sandbox API and raw-body standard webhook signature verification. Server confirms provider order currency/amount and successful payment ID before marking paid; failed/dropped attempts leave the order pending; explicit provider expiry/termination releases inventory once. Suspicious mismatches go to review. Never ship on browser redirects.
+- Refund initiation and polling with a stable refund ID; full refunds only and owner approval. Manually inspect/restock cancelled/returned products. Notifications are recorded in an outbox, not sent. Customer history is device-based, not a cross-device account system.
+
+## Required checks before launch
+- Run `node --test tests/shop.test.cjs` in Node 22. Mock tests do not verify cloud SQL, Vercel routing, Cashfree live payloads or UI rendering. Existing Python local server only previews static UI/CMS; it does not simulate Cashfree or new transactional APIs.
+- Validate actual migration on a non-production test database, including concurrent checkout of last unit, duplicate reserve, duplicate webhook, out-of-order events, amount mismatch, expiration, failed create, refund retry, owner access, and anon denial. Run Supabase security advisors.
+- Test actual sandbox create/pay/return/webhook/refund and ensure order is only paid after provider verification. Test wrong order key. Check that the public config endpoint never returns any secret, and that original admin works. Confirm account whitelisting and credentials target.
+- Reconcile stuck reservations manually: if create failed before provider order creation, retry the same order ID with same cart/key or investigate in Cashfree. Do not release stock on an ambiguous 404/timeout; this build intentionally has no automatic orphan release. Pending orders must be reconciled, and owner-reviewed late payments need manual handling. No automatic scheduled reconciliation, production abuse/rate-limit service, partial refund, tax-compliant invoice system, automated email delivery, customer account sync, carrier integration, abandoned checkout analytics or live payment activation is included. These are production release gates, not hidden assumptions.
+- Confirm real merchant approval, shipping policies/returns, privacy and accounting/tax/invoice requirements, operational shipping workflow and payment reconciliation before enabling live checkout in a future reviewed release.
+
+## Routes
+- GET `/api/commerce?action=catalogue`
+- POST `/api/commerce?action=quote|create|status|request`
+- GET `/api/shop-admin?action=overview` (owner bearer JWT)
+- POST `/api/shop-admin?action=settings|product|coupon|reconcile|dispatch|refund` (owner bearer JWT)
+- POST `/api/cashfree/webhook` (authenticated standard payment/refund events)
+- GET `/api/public-config`
+- `/commerce/` and `/admin/commerce/`
+
+Sources: Cashfree Dev Studio web checkout (`https://www.cashfree.com/devstudio/preview/pg/web/checkout`), signature verification (`https://www.cashfree.com/devstudio/preview/pg/tools/webhookVerification`), Supabase API key guidance (`https://supabase.com/docs/guides/getting-started/api-keys`), Vercel Node runtime (`https://vercel.com/docs/functions/runtimes/node-js`).
