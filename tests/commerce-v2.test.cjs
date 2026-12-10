@@ -1,0 +1,5 @@
+'use strict';
+const {test}=require('node:test');const assert=require('node:assert/strict');const S=require('../lib/shop.cjs');const G=require('../lib/sheets.cjs');
+test('customer-entered formula strings are literal',()=>assert.deepEqual(G.cell('=IMPORTXML("https://example.com","//a")'),{userEnteredValue:{stringValue:'=IMPORTXML("https://example.com","//a")'}}));
+test('order export excludes private hashes and payment secrets',()=>{const t=G.build([{id:'a',access_hash:'PRIVATE',request_hash:'SECRET',customer:{name:'Reader'},lines:[{id:'1',title:'Book',qty:2,unit_paise:10000}]}],[]);assert.equal(t['Examon Order Items'][1][5],200);assert(!JSON.stringify(t).includes('PRIVATE'));assert(!JSON.stringify(t).includes('SECRET'))});
+test('coupon ignored in quote',async()=>{Object.assign(process.env,{SUPABASE_URL:'https://example.supabase.co',SUPABASE_SECRET_KEY:'sb_secret_test'});const prev=global.fetch;try{global.fetch=async(u,o)=>{assert.equal(JSON.parse(o.body).p_coupon,'');return new Response(JSON.stringify({total_paise:10000}))};assert.equal((await S.quote({items:[{id:'1',qty:1}],pin:'302001',coupon:'DISCOUNT'})).total_paise,10000)}finally{global.fetch=prev}});

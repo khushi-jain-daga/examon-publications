@@ -5,7 +5,9 @@ module.exports=S.guard(async(req,res)=>{
  if(req.method==='GET'&&action==='catalogue'){
   const settings=(await S.rest('ep_shop_settings','?id=eq.1&select=enabled'))[0];
   const products=await S.rest('ep_shop_products','?enabled=eq.true&select=id,title,price_paise,mrp_paise,stock,grams&order=title');
-  return S.reply(res,200,{enabled:settings?.enabled===true&&S.env.CASHFREE_ENV?.toLowerCase()==='sandbox',sandbox:true,products:products.map(({stock,...p})=>({...p,available:stock>0}))});
+  if(!settings)S.fail(503,'Order database settings have not been initialized');
+  const live=await S.rest('ep_publication_live','?id=eq.1&select=payload');const books=new Map((live[0]?.payload?.books||[]).filter(b=>b.status==='published').map(b=>[b.id,b]));
+  return S.reply(res,200,{enabled:settings.enabled===true&&S.env.CASHFREE_ENV?.toLowerCase()==='sandbox',sandbox:true,products:products.filter(p=>books.has(p.id)).map(({stock,...p})=>({...p,available:stock>0,cover:books.get(p.id).galleryFront||books.get(p.id).cover||'',subtitle:books.get(p.id).subtitle||''}))});
  }
  if(req.method!=='POST')S.fail(405,'Method not allowed');
  const origin=req.headers.origin;if(origin&&origin!==S.baseSite())S.fail(403,'Origin not allowed');
