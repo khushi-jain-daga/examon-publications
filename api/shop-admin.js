@@ -1,19 +1,29 @@
 'use strict';
-const S=require('../lib/shop.cjs');
+const S=require('../lib/shop.cjs');const T=require('../lib/cashfree-test.cjs');
 module.exports=S.guard(async(req,res)=>{
  const q=new URL(req.url,'https://local.invalid').searchParams,action=q.get('action')||'overview';await S.staff(req);
  if(req.method==='GET'&&action==='overview'){
  const [s,products,orders,live,outbox,pins]=await Promise.all([S.settings(),S.allRows('ep_shop_products','?order=product_id'),S.rest('ep_shop_orders','?order=created_at.desc,id&limit=100'),S.rest('ep_publication_live','?id=eq.1&select=payload'),S.rest('ep_shop_notification_outbox','?order=created_at.desc,id&limit=100'),S.allRows('ep_shop_serviceability','?enabled=eq.true&order=pin')]);
  const mapped=(await S.related(orders)).map(({access_hash,request_hash,...o})=>o);
- return S.reply(res,200,{settings:{enabled:S.ready(s)&&S.env.CASHFREE_ENV?.toLowerCase()==='sandbox',shipping_pins:pins.map(x=>x.pin),shipping_paise:s.shipping_fee_paise,free_over_paise:s.free_shipping_threshold_paise,merchant_confirmed:s.merchant_confirmed,policy_confirmed:s.policy_confirmed,shipping_confirmed:s.shipping_confirmed,policy_version:s.policy_version},products:products.map(S.productRow),orders:mapped,books:(live[0]?.payload?.books||[]).filter(b=>b.status==='published').map(b=>({id:String(b.id),title:b.title})),outbox:outbox.map(n=>({...n,kind:n.event_key}))});
+ return S.reply(res,200,{settings:{enabled:S.ready(s)&&S.env.CASHFREE_ENV?.toLowerCase()==='sandbox',shipping_pins:pins.map(x=>x.pin),shipping_paise:s.shipping_fee_paise,free_over_paise:s.free_shipping_threshold_paise,merchant_confirmed:s.merchant_confirmed,policy_confirmed:s.policy_confirmed,shipping_confirmed:s.shipping_confirmed,policy_version:s.policy_version,checkout_enabled:s.checkout_enabled===true,cashfree_sandbox:S.env.CASHFREE_ENV?.toLowerCase()==='sandbox',cashfree_configured:!!(S.env.CASHFREE_APP_ID&&S.env.CASHFREE_SECRET_KEY)},products:products.map(S.productRow),orders:mapped,catalogue_initialized:!!live[0]?.payload,books:(live[0]?.payload?.books||[]).filter(b=>b.status==='published').map(b=>({id:String(b.id),title:b.title})),outbox:outbox.map(n=>({...n,kind:n.event_key}))});
  }
  if(req.method!=='POST')S.fail(405,'Method not allowed');if(req.headers.origin&&req.headers.origin!==S.baseSite())S.fail(403,'Origin not allowed');const p=await S.json(req);
- if(action==='settings'){
- const s=await S.settings(),pins=(await S.allRows('ep_shop_serviceability','?enabled=eq.true&order=pin')).map(x=>x.pin).sort(),asked=Array.isArray(p.shipping_pins)?[...new Set(p.shipping_pins.map(S.pin))].sort():[];
- if(JSON.stringify(pins)!==JSON.stringify(asked))S.fail(409,'Manage serviceable PIN codes in the existing Supabase serviceability table first.');
- const shipping=p.shipping_paise===null?null:S.int(p.shipping_paise,0,1000000),free=p.free_over_paise===null?null:S.int(p.free_over_paise,1,100000000);
- if(p.enabled===true){S.mode();if(!pins.length||shipping===null||!s.merchant_confirmed||!s.policy_confirmed||!s.shipping_confirmed||!s.policy_version)S.fail(409,'Confirm merchant, policy, shipping and serviceability in the existing database first.')}
- await S.rest('ep_shop_settings','?id=eq.1',{method:'PATCH',body:{checkout_enabled:p.enabled===true,shipping_fee_paise:shipping,free_shipping_threshold_paise:free}});
+ if(action==='sandbox-create')return S.reply(res,200,await T.create());
+ if(action==='sandbox-status')return S.reply(res,200,await T.status(p.id));
+ if(action==='add-pins'){
+  const pins=Array.isArray(p.pins)?[...new Set(p.pins.map(S.pin))]:[];if(!pins.length||pins.length>1000||p.confirmed!==true)S.fail(400,'Explicitly confirm actual serviceability and enter 1–1000 PIN codes');
+  const s=await S.settings();if(s.checkout_enabled)S.fail(409,'Disable checkout before changing serviceability');
+  await S.rest('ep_shop_serviceability','?on_conflict=pin',{method:'POST',body:pins.map(pin=>({pin,enabled:true,checked_at:new Date().toISOString()})),prefer:'resolution=merge-duplicates'});
+ }else if(action==='disable-pin'){
+  if(p.confirmed!==true)S.fail(400,'Confirmation required');const s=await S.settings();if(s.checkout_enabled)S.fail(409,'Disable checkout before changing serviceability');
+  await S.rest('ep_shop_serviceability','?pin=eq.'+S.pin(p.pin),{method:'PATCH',body:{enabled:false,checked_at:new Date().toISOString()}});
+ }else if(action==='settings'){
+  const s=await S.settings(),pins=await S.allRows('ep_shop_serviceability','?enabled=eq.true&order=pin');
+  const shipping=p.shipping_paise===null?null:S.int(p.shipping_paise,0,1000000),free=p.free_over_paise===null?null:S.int(p.free_over_paise,1,100000000);
+  const merchant=p.merchant_confirmed===true,policy=p.policy_confirmed===true,delivery=p.shipping_confirmed===true,version=typeof p.policy_version==='string'?p.policy_version.trim():'';
+  if(version.length>200)S.fail(400,'Policy version too long');if(policy&&!version)S.fail(400,'Enter the actual published policy version');if(delivery&&(!pins.length||shipping===null))S.fail(400,'Confirm serviceable PINs and shipping fee first');
+  if(p.enabled===true){S.mode();if(!pins.length||shipping===null||!merchant||!policy||!delivery||!version)S.fail(409,'All real merchant, policy and delivery confirmations are required');}
+  await S.rest('ep_shop_settings','?id=eq.1',{method:'PATCH',body:{checkout_enabled:p.enabled===true,merchant_confirmed:merchant,policy_confirmed:policy,shipping_confirmed:delivery,policy_version:version||s.policy_version,shipping_fee_paise:shipping,free_shipping_threshold_paise:free}});
  }else if(action==='product'){
  const id=S.sku(p.id),live=await S.rest('ep_publication_live','?id=eq.1&select=payload'),book=(live[0]?.payload?.books||[]).find(b=>String(b.id)===id&&b.status==='published');if(!book)S.fail(400,'Publish the book first');
  const price=S.int(p.price_paise,100,100000000),mrp=S.int(p.mrp_paise,price,100000000),grams=S.int(p.grams,1,1000000),delta=S.int(p.stock_delta,-1000000,1000000);

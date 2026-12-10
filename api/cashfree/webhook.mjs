@@ -8,6 +8,7 @@ export async function POST(request){
   if(!S.signed(body,ts,sig,S.required('CASHFREE_SECRET_KEY')))return Response.json({error:'Signature verification failed'},{status:401});
   let e;try{e=JSON.parse(body.toString('utf8'))}catch{return Response.json({error:'Malformed JSON'},{status:400})}
   const id=e?.data?.order?.order_id||e?.data?.refund?.order_id;const type=String(e?.type||'');
+  if(/^EPT-[a-f0-9]{32}$/.test(id||'')){S.mode();console.info('Examon sandbox diagnostic webhook',{order_id:id,type:['PAYMENT_SUCCESS_WEBHOOK','PAYMENT_FAILED_WEBHOOK','PAYMENT_USER_DROPPED_WEBHOOK'].includes(type)?type:'OTHER'});return Response.json({received:true,sandbox_test:true});}
   if(!/^EP-[a-f0-9]{32}$/.test(id||''))return Response.json({received:true});
   const o=await S.order('ep_'+id.slice(3));if(!o)return Response.json({received:true});
   const event=S.hash(body);
