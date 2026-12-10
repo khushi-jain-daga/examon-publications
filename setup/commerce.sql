@@ -1,5 +1,7 @@
 -- Additive migration. Run on the dedicated Publications database only.
 begin;
+-- Legacy six-table schema only: fail closed on the existing 13-table production schema.
+do $ begin if exists(select 1 from information_schema.columns where table_schema='public' and table_name='ep_shop_settings' and column_name='checkout_enabled') then raise exception 'Existing production commerce schema detected. Do not run legacy migration; use schema-alignment backend.'; end if; end $;
 create table if not exists public.ep_shop_settings (
  id integer primary key check(id=1), enabled boolean not null default false,
  shipping_pins text[] not null default '{}', shipping_paise integer check(shipping_paise>=0),
