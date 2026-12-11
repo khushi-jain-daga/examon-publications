@@ -4,9 +4,9 @@ module.exports=S.guard(async(req,res)=>{
  const q=new URL(req.url,'https://local.invalid').searchParams,action=q.get('action')||'overview';await S.staff(req);
  if(req.method==='GET'&&action==='checkout-readiness')return S.reply(res,200,await require('../lib/checkout-readiness.cjs').run());
  if(req.method==='GET'&&action==='overview'){
- const [s,products,orders,live,outbox,pins]=await Promise.all([S.settings(),S.allRows('ep_shop_products','?order=product_id'),S.rest('ep_shop_orders','?order=created_at.desc,id&limit=100'),S.rest('ep_publication_live','?id=eq.1&select=payload'),S.rest('ep_shop_notification_outbox','?order=created_at.desc,id&limit=100'),S.allRows('ep_shop_serviceability','?enabled=eq.true&order=pin')]);
+ const [s,products,orders,live,outbox,pins]=await Promise.all([S.settings(),S.allRows('ep_shop_products','?order=product_id'),S.rest('ep_shop_orders','?order=created_at.desc,id&limit=100'),S.rest('ep_publication_live','?id=eq.1&select=payload'),S.rest('ep_shop_notification_outbox','?order=created_at.desc,id&limit=100'),S.configuredMode()==='production'?Promise.resolve([]):S.allRows('ep_shop_serviceability','?enabled=eq.true&order=pin')]);
  const mapped=(await S.labelOrderEnvironments(await S.related(orders))).map(({access_hash,request_hash,...o})=>o);
- return S.reply(res,200,{settings:{enabled:S.ready(s)&&S.checkoutAllowed(),payment_mode:S.configuredMode(),shipping_pins:pins.map(x=>x.pin),shipping_paise:s.shipping_fee_paise,free_over_paise:s.free_shipping_threshold_paise,merchant_confirmed:s.merchant_confirmed,policy_confirmed:s.policy_confirmed,shipping_confirmed:s.shipping_confirmed,policy_version:s.policy_version,checkout_enabled:s.checkout_enabled===true,cashfree_sandbox:S.configuredMode()==='sandbox',cashfree_configured:!!(S.env.CASHFREE_APP_ID&&S.env.CASHFREE_SECRET_KEY)},products:products.map(S.productRow),orders:mapped,catalogue_initialized:!!live[0]?.payload,books:(live[0]?.payload?.books||[]).filter(b=>b.status==='published'&&S.directBook(b)).map(b=>({id:String(b.id),title:b.title})),outbox:outbox.map(n=>({...n,kind:n.event_key}))});
+ return S.reply(res,200,{settings:{enabled:S.ready(s)&&S.checkoutAllowed(),payment_mode:S.configuredMode(),delivery_mode:S.configuredMode()==='production'?'india_pin_format':'confirmed_pins',shipping_pins:pins.map(x=>x.pin),shipping_paise:s.shipping_fee_paise,free_over_paise:s.free_shipping_threshold_paise,merchant_confirmed:s.merchant_confirmed,policy_confirmed:s.policy_confirmed,shipping_confirmed:s.shipping_confirmed,policy_version:s.policy_version,checkout_enabled:s.checkout_enabled===true,cashfree_sandbox:S.configuredMode()==='sandbox',cashfree_configured:!!(S.env.CASHFREE_APP_ID&&S.env.CASHFREE_SECRET_KEY)},products:products.map(S.productRow),orders:mapped,catalogue_initialized:!!live[0]?.payload,books:(live[0]?.payload?.books||[]).filter(b=>b.status==='published'&&S.directBook(b)).map(b=>({id:String(b.id),title:b.title})),outbox:outbox.map(n=>({...n,kind:n.event_key}))});
  }
  if(req.method!=='POST')S.fail(405,'Method not allowed');if(req.headers.origin&&req.headers.origin!==S.baseSite())S.fail(403,'Origin not allowed');const p=await S.json(req);
  if(action==='webhook-check'){if(req.headers.origin!==S.baseSite())S.fail(403,'Origin not allowed');const id=T.testId(p.id),r=await S.rest('ep_sandbox_webhook_receipts','?order_ref=eq.'+id+'&select=event_type,received_at');return S.reply(res,200,{received:r?.[0]?.event_type==='PAYMENT_SUCCESS_WEBHOOK',event:r?.[0]?.event_type||null,received_at:r?.[0]?.received_at||null})}
@@ -20,15 +20,9 @@ module.exports=S.guard(async(req,res)=>{
   const s=await S.settings(),catalogue=await S.catalogue();
   const expected=[{id:'1',price_paise:46000,mrp_paise:50000,grams:500},{id:'2',price_paise:35000,mrp_paise:50000,grams:500}];
   if(!expected.every(b=>catalogue.products.some(x=>x.id===b.id&&x.available&&x.price_paise===b.price_paise&&x.mrp_paise===b.mrp_paise&&x.grams===b.grams)))S.fail(409,'Both approved books must be saved with confirmed prices, MRP and weight, and be available.');
-  const requested=Array.isArray(p.pins)?[...new Set(p.pins.map(S.pin))]:[];
-  if(requested.length>1000)S.fail(400,'Add at most 1000 serviceable PINs at once');
-  const existing=await S.allRows('ep_shop_serviceability','?enabled=eq.true&select=pin&order=pin');
-  if(!existing.length&&!requested.length)S.fail(400,'Enter at least one PIN you can actually deliver to');
-  if(s.checkout_enabled&&requested.some(pin=>!existing.some(x=>x.pin===pin)))S.fail(409,'Pause checkout before adding new delivery PINs');
   const shipping=S.int(p.shipping_paise,0,1000000),free=p.free_over_paise===null?null:S.int(p.free_over_paise,1,100000000);
   const version='2026-12-11-review-3';
   await S.productionPreflight();
-  if(requested.length)await S.rest('ep_shop_serviceability','?on_conflict=pin',{method:'POST',body:requested.map(pin=>({pin,enabled:true,checked_at:new Date().toISOString()})),prefer:'resolution=merge-duplicates'});
   await S.rest('ep_shop_settings','?id=eq.1',{method:'PATCH',body:{checkout_enabled:true,merchant_confirmed:true,policy_confirmed:true,shipping_confirmed:true,policy_version:version,shipping_fee_paise:shipping,free_shipping_threshold_paise:free}});
   const verified=await S.catalogue(),stored=await S.settings();
   if(!verified.enabled||!S.ready(stored)||stored.shipping_fee_paise!==shipping||stored.free_shipping_threshold_paise!==free)S.fail(409,'Launch settings were not verified; inspect saved configuration');
@@ -42,11 +36,11 @@ module.exports=S.guard(async(req,res)=>{
   if(p.confirmed!==true)S.fail(400,'Confirmation required');const s=await S.settings();if(s.checkout_enabled)S.fail(409,'Disable checkout before changing serviceability');
   await S.rest('ep_shop_serviceability','?pin=eq.'+S.pin(p.pin),{method:'PATCH',body:{enabled:false,checked_at:new Date().toISOString()}});
  }else if(action==='settings'){
-  const s=await S.settings(),pins=await S.allRows('ep_shop_serviceability','?enabled=eq.true&order=pin');
+  const s=await S.settings(),pins=S.configuredMode()==='production'?[]:await S.allRows('ep_shop_serviceability','?enabled=eq.true&order=pin');
   const shipping=p.shipping_paise===null?null:S.int(p.shipping_paise,0,1000000),free=p.free_over_paise===null?null:S.int(p.free_over_paise,1,100000000);
   const merchant=p.merchant_confirmed===true,policy=p.policy_confirmed===true,delivery=p.shipping_confirmed===true,version=typeof p.policy_version==='string'?p.policy_version.trim():'';
-  if(version.length>200)S.fail(400,'Policy version too long');if(policy&&!version)S.fail(400,'Enter the actual published policy version');if(delivery&&(!pins.length||shipping===null))S.fail(400,'Confirm serviceable PINs and shipping fee first');
-  if(p.enabled===true){S.requireCheckout();if(!pins.length||shipping===null||!merchant||!policy||!delivery||!version)S.fail(409,'All real merchant, policy and delivery confirmations are required');await S.productionPreflight();}
+  if(version.length>200)S.fail(400,'Policy version too long');if(policy&&!version)S.fail(400,'Enter the actual published policy version');if(delivery&&((S.configuredMode()!=='production'&&!pins.length)||shipping===null))S.fail(400,'Confirm serviceable PINs and shipping fee first');
+  if(p.enabled===true){S.requireCheckout();if((S.configuredMode()!=='production'&&!pins.length)||shipping===null||!merchant||!policy||!delivery||!version)S.fail(409,'All real merchant, policy and delivery confirmations are required');await S.productionPreflight();}
   await S.rest('ep_shop_settings','?id=eq.1',{method:'PATCH',body:{checkout_enabled:p.enabled===true,merchant_confirmed:merchant,policy_confirmed:policy,shipping_confirmed:delivery,policy_version:version||s.policy_version,shipping_fee_paise:shipping,free_shipping_threshold_paise:free}});
  }else if(action==='product'){
  const id=S.sku(p.id),live=await S.rest('ep_publication_live','?id=eq.1&select=payload'),book=(live[0]?.payload?.books||[]).find(b=>String(b.id)===id&&b.status==='published');if(!book)S.fail(400,'Publish the book first');if(!S.directBook(book))S.fail(409,'Retailer-only book cannot be enabled for direct sale');
