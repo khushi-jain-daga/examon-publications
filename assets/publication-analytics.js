@@ -3,7 +3,7 @@
  const GA='G-DWXSRSCV0D',CLARITY='zrdktzmyiw',KEY='ep-analytics-choice-v1';
  if(location.hostname!=='publication.examoneducation.com')return;
  const path=location.pathname,q=new URLSearchParams(location.search);
- if(q.has('preview')||!/^\/(?:index\.html|books\/(?:[a-z0-9-]+\/(?:index\.html)?)?|our-story\/(?:index\.html)?|cart\/(?:index\.html)?|book\.html|policies\/privacy\/(?:index\.html)?)?$/.test(path))return;
+ if(q.has('preview')||!/^\/(?:index\.html|books\/(?:[a-z0-9-]+\/(?:index\.html)?)?|our-story\/(?:index\.html)?|news\/examon-publication-launch\/(?:index\.html)?|cart\/(?:index\.html)?|book\.html|policies\/privacy\/(?:index\.html)?)?$/.test(path))return;
  const privacy=path.startsWith('/policies/'),cart=path.startsWith('/cart/');
  let choice='',active=false,recording=false;try{choice=localStorage.getItem(KEY)||''}catch{}
  const cleanURL=()=>location.origin+location.pathname;
