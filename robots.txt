@@ -1,6 +1,5 @@
 User-agent: *
 Disallow: /admin/
 Disallow: /setup/
-Disallow: /api/
 
 Sitemap: https://publication.examoneducation.com/sitemap.xml
