@@ -2,7 +2,7 @@
 (async()=>{const C=window.ExamonCart;if(!C||new URLSearchParams(location.search).has('preview'))return;const root=document.getElementById('app');if(!root)return;let catalogue=null;const fmt=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(n/100);let scheduled=false;
 const make=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n};
 function count(){for(const e of root.querySelectorAll('[data-cart-count]'))e.textContent=C.count()}
-function buyable(id){return catalogue?.enabled&&catalogue.products.some(p=>String(p.id)===id&&p.available)}
+function buyable(id){return catalogue?.enabled&&catalogue?.intake_configured&&catalogue.products.some(p=>String(p.id)===id&&p.available)}
 function offer(id){if(!catalogue?.enabled)return null;return catalogue.products.find(p=>String(p.id)===id&&p.available&&Number.isSafeInteger(p.price_paise)&&p.price_paise>0)}
 function controls(parent,id,detail=false,mobile=false){if(!parent||parent.querySelector('[data-cart-controls]'))return;const wrap=make('div','','book-cart-controls'+(mobile?' mobile-cart-controls':''));wrap.dataset.cartControls=id;const price=make('p','','cart-price-note');price.dataset.offer=id;if(!mobile)wrap.append(price);const actions=make('div','','cart-actions');let qty=null;if(detail){qty=make('input','');qty.type='number';qty.min='1';qty.max='20';qty.step='1';qty.value='1';qty.setAttribute('aria-label','Quantity');actions.append(qty)}
 const add=make('button','Add to Cart','btn cart-add');add.type='button';const buy=make('button','Buy Now · Test','btn outline cart-buy');buy.type='button';buy.hidden=!buyable(id);buy.dataset.buy=id;
