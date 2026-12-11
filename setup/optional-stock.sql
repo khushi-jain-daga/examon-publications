@@ -28,7 +28,7 @@ declare o public.ep_shop_orders%rowtype; a public.ep_shop_payment_attempts%rowty
  insert into public.ep_shop_order_history(order_id,action,actor) values(p_order,'payment verified; tracked stock consumed','server');
  insert into public.ep_shop_notification_outbox(order_id,event_key,channel) values(p_order,'order_confirmed','email') on conflict do nothing;
  return 'success';
-end $function$;
+end; $function$;
 
 CREATE OR REPLACE FUNCTION public.ep_shop_release_unpaid(p_order uuid, p_reason text)
  RETURNS boolean
@@ -46,7 +46,7 @@ declare o public.ep_shop_orders%rowtype; it record; begin
  update public.ep_shop_orders set status='cancelled',reservation_status='released',updated_at=now() where id=p_order;
  insert into public.ep_shop_order_history(order_id,action,actor) values(p_order,p_reason,'server');
  return true;
-end $function$;
+end; $function$;
 
 CREATE OR REPLACE FUNCTION public.ep_shop_reserve_order(p_id uuid, p_request_hash text, p_tracking_hash text, p_name text, p_email text, p_phone text, p_address jsonb, p_pin text, p_cart jsonb, p_expected_total bigint, p_policy_version text)
  RETURNS uuid
@@ -83,7 +83,7 @@ declare cfg public.ep_shop_settings%rowtype; existing public.ep_shop_orders%rowt
  end loop;
  insert into public.ep_shop_order_history(order_id,action,actor) values(p_id,'reserved','server');
  return p_id;
-end $function$;
+end; $function$;
 revoke all on function public.ep_shop_reserve_order(uuid,text,text,text,text,text,jsonb,text,jsonb,bigint,text) from public,anon,authenticated;
 grant execute on function public.ep_shop_reserve_order(uuid,text,text,text,text,text,jsonb,text,jsonb,bigint,text) to service_role;
 revoke all on function public.ep_shop_accept_verified_payment(uuid,text,bigint,text) from public,anon,authenticated;
@@ -92,8 +92,7 @@ revoke all on function public.ep_shop_release_unpaid(uuid,text) from public,anon
 grant execute on function public.ep_shop_release_unpaid(uuid,text) to service_role;
 -- Diagnostic receipts contain no customer details.
 create table if not exists public.ep_sandbox_webhook_receipts (
- order_ref text primary key check(order_ref ~ '^EPT-[a-f0-9]{32} pgrst,'reload schema';
-),
+ order_ref text primary key check(order_ref ~ '^EPT-[a-f0-9]{32}$'),
  event_type text not null check(event_type in ('PAYMENT_SUCCESS_WEBHOOK','PAYMENT_FAILED_WEBHOOK','PAYMENT_USER_DROPPED_WEBHOOK')),
  received_at timestamptz not null default now()
 );
