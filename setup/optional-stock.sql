@@ -90,5 +90,26 @@ revoke all on function public.ep_shop_accept_verified_payment(uuid,text,bigint,t
 grant execute on function public.ep_shop_accept_verified_payment(uuid,text,bigint,text) to service_role;
 revoke all on function public.ep_shop_release_unpaid(uuid,text) from public,anon,authenticated;
 grant execute on function public.ep_shop_release_unpaid(uuid,text) to service_role;
+-- Diagnostic receipts contain no customer details.
+create table if not exists public.ep_sandbox_webhook_receipts (
+ order_ref text primary key check(order_ref ~ '^EPT-[a-f0-9]{32} pgrst,'reload schema';
+),
+ event_type text not null check(event_type in ('PAYMENT_SUCCESS_WEBHOOK','PAYMENT_FAILED_WEBHOOK','PAYMENT_USER_DROPPED_WEBHOOK')),
+ received_at timestamptz not null default now()
+);
+alter table public.ep_sandbox_webhook_receipts enable row level security;
+revoke all on public.ep_sandbox_webhook_receipts from public,anon,authenticated;
+grant select,insert,update on public.ep_sandbox_webhook_receipts to service_role;
+-- Keep delivery state separate from legacy notification queue constraints.
+create table if not exists public.ep_order_confirmation_delivery (
+ order_id uuid primary key references public.ep_shop_orders(id),
+ state text not null default 'sending' check(state in ('sending','accepted','failed','uncertain')),
+ provider_message_id text,
+ created_at timestamptz not null default now(),
+ updated_at timestamptz not null default now()
+);
+alter table public.ep_order_confirmation_delivery enable row level security;
+revoke all on public.ep_order_confirmation_delivery from public,anon,authenticated;
+grant select,insert,update on public.ep_order_confirmation_delivery to service_role;
 commit;
 notify pgrst,'reload schema';
