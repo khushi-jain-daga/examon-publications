@@ -78,6 +78,10 @@
     {
       "source": "/merchant-feed.xml",
       "destination": "/api/merchant-feed"
+    },
+    {
+      "source": "/sitemap-live.xml",
+      "destination": "/api/merchant-feed?format=sitemap"
     }
   ],
   "redirects": [

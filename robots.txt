@@ -4,3 +4,4 @@ Disallow: /setup/
 
 # Public pages, book images, scripts and styles remain crawlable.
 Sitemap: https://publication.examoneducation.com/sitemap.xml
+Sitemap: https://publication.examoneducation.com/sitemap-live.xml

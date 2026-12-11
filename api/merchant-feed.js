@@ -1,5 +1,5 @@
 'use strict';
-const S=require('../lib/shop.cjs');
+const S=require('../lib/shop.cjs'),SEO=require('../lib/seo-discovery.cjs');
 const ORIGIN='https://publication.examoneducation.com';
 const routes=new Set(['ssc-je-2027-mechanical','ssc-je-2027-civil','mechanical-handwritten-notes']);
 const xml=v=>String(v??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
@@ -21,6 +21,12 @@ function feed(catalogue,books){
  return '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel>'+tag('title','Examon Publication')+tag('link',ORIGIN+'/')+tag('description','Direct-sale engineering exam preparation books')+items.join('\n')+'</channel></rss>\n';
 }
 module.exports=async(req,res)=>{
+ const format=new URL(req.url,'https://local.invalid').searchParams.get('format');
+ if(format==='indexnow')return S.guard(async(req,res)=>{
+ if(req.method!=='POST')S.fail(405,'Method not allowed');if(req.headers.origin!==S.baseSite())S.fail(403,'Origin not allowed');await S.staff(req);const b=await S.json(req);if(!Array.isArray(b?.paths)||b.paths.length>1000||b.paths.some(p=>typeof p!=='string'||p.length>250))S.fail(400,'Invalid paths');return S.reply(res,200,await SEO.submit(b.paths));
+ })(req,res);
+ if(format==='sitemap'){res.setHeader('Content-Type','application/xml; charset=utf-8');res.setHeader('Cache-Control','no-store');if(!['GET','HEAD'].includes(req.method)){res.statusCode=405;return res.end()}try{const r=await S.rest('ep_publication_live','?id=eq.1&select=payload');const body=SEO.sitemap(r?.[0]?.payload);res.statusCode=200;return res.end(req.method==='HEAD'?undefined:body)}catch{res.statusCode=503;return res.end(req.method==='HEAD'?undefined:'<?xml version="1.0"?><error>Sitemap temporarily unavailable</error>')}}
+
  res.setHeader('Content-Type','application/xml; charset=utf-8');
  res.setHeader('Cache-Control','no-store');
  res.setHeader('X-Robots-Tag','noindex');
