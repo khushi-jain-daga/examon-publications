@@ -1,0 +1,2 @@
+# Cart rollout
+Local cart stores IDs and quantities only. Adding books does not reserve inventory or initiate a payment. Retailer-only books can be saved. Direct checkout requires all selected books available and explicitly authorized in Commerce Admin, and server readiness enabled. Only server-confirmed direct prices are shown as direct prices. Amazon pages were inaccessible; no historic price is used as a current price. Cashfree remains sandbox-only and disabled pending credentials/readiness.
