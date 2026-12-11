@@ -2,6 +2,7 @@
 const S=require('../lib/shop.cjs');const T=require('../lib/cashfree-test.cjs');
 module.exports=S.guard(async(req,res)=>{
  const q=new URL(req.url,'https://local.invalid').searchParams,action=q.get('action')||'overview';await S.staff(req);
+ if(req.method==='GET'&&action==='checkout-readiness')return S.reply(res,200,await require('../lib/checkout-readiness.cjs').run());
  if(req.method==='GET'&&action==='overview'){
  const [s,products,orders,live,outbox,pins]=await Promise.all([S.settings(),S.allRows('ep_shop_products','?order=product_id'),S.rest('ep_shop_orders','?order=created_at.desc,id&limit=100'),S.rest('ep_publication_live','?id=eq.1&select=payload'),S.rest('ep_shop_notification_outbox','?order=created_at.desc,id&limit=100'),S.allRows('ep_shop_serviceability','?enabled=eq.true&order=pin')]);
  const mapped=(await S.related(orders)).map(({access_hash,request_hash,...o})=>o);
