@@ -12,6 +12,22 @@ function decorate(){const nav=root.querySelector('.editorial-tools');if(nav&&!na
 for(const c of root.querySelectorAll('[data-book-card]')){const p=c.querySelector('.retailer-buttons');if(p)controls(p.parentElement,c.dataset.bookCard)}
 if(document.body.dataset.page==='book'){const b=root.querySelector('.book-hero [data-save]');if(b){const p=b.closest('.book-hero')?.querySelector('.retailer-buttons');if(p)controls(p.parentElement,b.dataset.save,true);controls(root.querySelector('.launch-mobile-buy'),b.dataset.save,false,true)}}
 for(const e of root.querySelectorAll('[data-offer]')){const p=offer(e.dataset.offer);const label=p?fmt(p.price_paise)+(p.mrp_paise>p.price_paise?' · MRP '+fmt(p.mrp_paise)+' · '+Math.floor((1-p.price_paise/p.mrp_paise)*100)+'% off':'')+(catalogue.sandbox?' · Sandbox only':''):(e.closest('[data-cart-controls]')?.parentElement?.querySelector('[data-reference-price]')?'':'Check retailer for latest price');e.hidden=!label;if(e.textContent!==label)e.textContent=label;const reference=e.closest('[data-cart-controls]')?.parentElement?.querySelector('[data-reference-price]');if(reference)reference.hidden=!!p}for(const e of root.querySelectorAll('[data-buy]')){e.hidden=!buyable(e.dataset.buy);const label=catalogue?.mode==='production'?'Buy Now':'Buy Now · Test';if(e.textContent!==label)e.textContent=label;}count()}
-function refresh(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;decorate()})}
-new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&!n.closest?.('[data-cart-controls],.cart-tool'))))refresh()}).observe(root,{childList:true,subtree:true});C.subscribe(count);decorate();try{const r=await fetch('/api/commerce?action=catalogue',{signal:AbortSignal.timeout(6000),cache:'no-store'});if(r.ok){const j=await r.json();if(Array.isArray(j.products))catalogue=j}}catch{}decorate();
+function updateProductSchema(){
+ if(document.body.dataset.page!=='book'||!catalogue?.enabled||catalogue.sandbox||catalogue.mode!=='production'||!catalogue.intake_configured)return;
+ const node=root.querySelector('.book-hero [data-save]'), id=node?.dataset.save;
+ const p=catalogue.products.find(v=>String(v.id)===id);
+ if(!p||id==='3'||!Number.isSafeInteger(p.price_paise)||p.price_paise<=0)return;
+ const b=(window.EXAMON_SEED?.books||[]).find(v=>String(v.id)===id);
+ let book={};try{book=JSON.parse(document.getElementById('ep-book-schema')?.textContent||'{}')}catch{}
+ const canonical=document.querySelector('link[rel=canonical]')?.href;
+ const image=new URL(p.cover||b?.galleryFront||b?.cover||'',location.origin);
+ if(!canonical||!p.cover||image.origin!==location.origin)return;
+ const s={'@context':'https://schema.org','@type':'Product','@id':canonical+'#product',name:[p.title,p.subtitle].filter(Boolean).join(' – '),description:book.description||b?.description||p.title,image:[image.href],sku:id,brand:{'@type':'Brand',name:b?.publisher||'Examon Publication'},offers:{'@type':'Offer',url:canonical,priceCurrency:'INR',price:(p.price_paise/100).toFixed(2),availability:p.available?'https://schema.org/InStock':'https://schema.org/OutOfStock',itemCondition:'https://schema.org/NewCondition',seller:{'@type':'Organization',name:'Examon Education Pvt. Ltd.'}}};
+ const isbn=String(book.isbn||b?.isbn||'').replace(/[^0-9X]/g,'');let gtin=isbn;
+ if(/^\d{9}[\dX]$/.test(isbn)&&[...isbn].reduce((a,c,i)=>a+(c==='X'?10:Number(c))*(10-i),0)%11===0){gtin='978'+isbn.slice(0,9);gtin+=(10-[...gtin].reduce((a,c,i)=>a+Number(c)*(i%2?3:1),0)%10)%10;}
+ if(/^97[89]\d{10}$/.test(gtin)&&[...gtin].reduce((a,c,i)=>a+Number(c)*(i%2?3:1),0)%10===0)s.gtin13=gtin;
+ let el=document.getElementById('ep-product-schema');if(!el){el=document.createElement('script');el.type='application/ld+json';el.id='ep-product-schema';document.head.append(el)}el.textContent=JSON.stringify(s);
+}
+function refresh(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;decorate();updateProductSchema()})}
+new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&!n.closest?.('[data-cart-controls],.cart-tool'))))refresh()}).observe(root,{childList:true,subtree:true});C.subscribe(count);decorate();try{const r=await fetch('/api/commerce?action=catalogue',{signal:AbortSignal.timeout(6000),cache:'no-store'});if(r.ok){const j=await r.json();if(Array.isArray(j.products))catalogue=j}}catch{}decorate();updateProductSchema();
 })();

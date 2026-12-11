@@ -63,5 +63,97 @@
       "source": "/merchant-feed.xml",
       "destination": "/api/merchant-feed"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/info.html",
+      "has": [
+        {
+          "type": "query",
+          "key": "slug",
+          "value": "returns"
+        }
+      ],
+      "missing": [
+        {
+          "type": "query",
+          "key": "preview"
+        }
+      ],
+      "destination": "/policies/returns/",
+      "permanent": false
+    },
+    {
+      "source": "/info.html",
+      "has": [
+        {
+          "type": "query",
+          "key": "slug",
+          "value": "delivery"
+        }
+      ],
+      "missing": [
+        {
+          "type": "query",
+          "key": "preview"
+        }
+      ],
+      "destination": "/policies/delivery/",
+      "permanent": false
+    },
+    {
+      "source": "/info.html",
+      "has": [
+        {
+          "type": "query",
+          "key": "slug",
+          "value": "privacy"
+        }
+      ],
+      "missing": [
+        {
+          "type": "query",
+          "key": "preview"
+        }
+      ],
+      "destination": "/policies/privacy/",
+      "permanent": false
+    },
+    {
+      "source": "/info.html",
+      "has": [
+        {
+          "type": "query",
+          "key": "slug",
+          "value": "terms"
+        }
+      ],
+      "missing": [
+        {
+          "type": "query",
+          "key": "preview"
+        }
+      ],
+      "destination": "/policies/terms/",
+      "permanent": false
+    },
+    {
+      "source": "/info.html",
+      "has": [
+        {
+          "type": "query",
+          "key": "slug",
+          "value": "grievance"
+        }
+      ],
+      "missing": [
+        {
+          "type": "query",
+          "key": "preview"
+        }
+      ],
+      "destination": "/policies/grievance/",
+      "permanent": false
+    }
   ]
 }
