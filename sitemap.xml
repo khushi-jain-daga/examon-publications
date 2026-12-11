@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://examon-publications.vercel.app/</loc></url>
-  <url><loc>https://examon-publications.vercel.app/books/</loc></url>
-  <url><loc>https://examon-publications.vercel.app/books/ssc-je-2027-mechanical/</loc></url>
-  <url><loc>https://examon-publications.vercel.app/books/ssc-je-2027-civil/</loc></url>
-  <url><loc>https://examon-publications.vercel.app/books/mechanical-handwritten-notes/</loc></url>
-  <url><loc>https://examon-publications.vercel.app/our-story/</loc></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url><loc>https://publication.examoneducation.com/</loc></url>
+  <url><loc>https://publication.examoneducation.com/books/</loc></url>
+  <url><loc>https://publication.examoneducation.com/books/ssc-je-2027-mechanical/</loc><image:image><image:loc>https://publication.examoneducation.com/assets/book-gallery/mechanical-front.webp</image:loc></image:image></url>
+  <url><loc>https://publication.examoneducation.com/books/ssc-je-2027-civil/</loc><image:image><image:loc>https://publication.examoneducation.com/assets/book-gallery/civil-front.webp</image:loc></image:image></url>
+  <url><loc>https://publication.examoneducation.com/books/mechanical-handwritten-notes/</loc><image:image><image:loc>https://publication.examoneducation.com/assets/book-gallery/notes-front.webp</image:loc></image:image></url>
+  <url><loc>https://publication.examoneducation.com/our-story/</loc></url>
 </urlset>

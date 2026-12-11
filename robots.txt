@@ -1,4 +1,6 @@
 User-agent: *
 Disallow: /admin/
 Disallow: /setup/
-Sitemap: https://examon-publications.vercel.app/sitemap.xml
+Disallow: /api/
+
+Sitemap: https://publication.examoneducation.com/sitemap.xml
