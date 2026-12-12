@@ -5,7 +5,7 @@ module.exports=S.guard(async(req,res)=>{
  if(req.method==='GET'&&action==='checkout-readiness')return S.reply(res,200,await require('../lib/checkout-readiness.cjs').run());
  if(req.method==='GET'&&action==='catalogue-management'){
  const [s,products,live]=await Promise.all([S.settings(),S.allRows('ep_shop_products','?order=product_id'),S.rest('ep_publication_live','?id=eq.1&select=payload')]);
- return S.reply(res,200,{products:products.map(S.productRow),books:(live[0]?.payload?.books||[]).filter(b=>b.status==='published'&&S.directBook(b)).map(b=>({id:String(b.id),title:b.title})),shipping_paise:s.shipping_fee_paise,free_over_paise:s.free_shipping_threshold_paise,checkout_enabled:s.checkout_enabled===true});
+ return S.reply(res,200,{products:products.map(S.productRow),books:(live[0]?.payload?.books||[]).filter(b=>b.status==='published'&&S.directBook(b)).map(b=>({id:String(b.id),title:b.title})),shipping_paise:s.shipping_fee_paise,free_over_paise:s.free_shipping_threshold_paise,handling_fee_paise:s.handling_fee_paise??null,checkout_enabled:s.checkout_enabled===true});
  }
  if(req.method==='GET'&&action==='overview'){
  const [s,products,orders,live,outbox,pins]=await Promise.all([S.settings(),S.allRows('ep_shop_products','?order=product_id'),S.rest('ep_shop_orders','?order=created_at.desc,id&limit=100'),S.rest('ep_publication_live','?id=eq.1&select=payload'),S.rest('ep_shop_notification_outbox','?order=created_at.desc,id&limit=100'),S.configuredMode()==='production'?Promise.resolve([]):S.allRows('ep_shop_serviceability','?enabled=eq.true&order=pin')]);
@@ -25,6 +25,12 @@ module.exports=S.guard(async(req,res)=>{
  }else if(action==='disable-pin'){
   if(p.confirmed!==true)S.fail(400,'Confirmation required');const s=await S.settings();if(s.checkout_enabled)S.fail(409,'Disable checkout before changing serviceability');
   await S.rest('ep_shop_serviceability','?pin=eq.'+S.pin(p.pin),{method:'PATCH',body:{enabled:false,checked_at:new Date().toISOString()}});
+ }else if(action==='handling-fees'){
+  if(req.headers.origin!==S.baseSite())S.fail(403,'Origin not allowed');
+  const handling=S.int(p.handling_fee_paise,0,100000),s=await S.settings();if(!Number.isInteger(s.handling_fee_paise))S.fail(503,'Handling fee migration is not installed');
+  if(handling>0){const products=await S.allRows('ep_shop_products','?active=eq.true&authorized_for_direct_sale=eq.true&order=product_id');if(products.some(x=>x.price_paise+handling>x.mrp_paise))S.fail(400,'Handling-inclusive price must not exceed a direct-sale book MRP. Adjust the base price first.');}
+  const result=await S.rest('ep_shop_settings','?id=eq.1',{method:'PATCH',body:{handling_fee_paise:handling},prefer:'return=representation'});if(result?.length!==1||result[0].handling_fee_paise!==handling)S.fail(502,'Handling fee write not confirmed');
+  return S.reply(res,200,{ok:true,handling_fee_paise:handling});
  }else if(action==='delivery-fees'){
   if(req.headers.origin!==S.baseSite())S.fail(403,'Origin not allowed');const shipping=S.int(p.shipping_paise,0,1000000),free=p.free_over_paise===null?null:S.int(p.free_over_paise,1,100000000);
   const previous=await S.settings();if(previous.shipping_confirmed!==true)S.fail(409,'Confirm actual delivery arrangements in Commerce Studio first');
@@ -40,7 +46,7 @@ module.exports=S.guard(async(req,res)=>{
   await S.rest('ep_shop_settings','?id=eq.1',{method:'PATCH',body:{checkout_enabled:p.enabled===true,merchant_confirmed:merchant,policy_confirmed:policy,shipping_confirmed:delivery,policy_version:version||s.policy_version,shipping_fee_paise:shipping,free_shipping_threshold_paise:free}});
  }else if(action==='product'){
  const id=S.sku(p.id),live=await S.rest('ep_publication_live','?id=eq.1&select=payload'),book=(live[0]?.payload?.books||[]).find(b=>String(b.id)===id&&b.status==='published');if(!book)S.fail(400,'Publish the book first');if(!S.directBook(book))S.fail(409,'Retailer-only book cannot be enabled for direct sale');
- const track=p.track_stock!==false;const price=S.int(p.price_paise,100,100000000),mrp=S.int(p.mrp_paise,price,100000000),grams=S.int(p.grams,1,1000000),delta=S.int(p.stock_delta,-1000000,1000000);
+ const track=p.track_stock!==false;const price=S.int(p.price_paise,100,100000000),mrp=S.int(p.mrp_paise,price,100000000),grams=S.int(p.grams,1,1000000),delta=S.int(p.stock_delta,-1000000,1000000);if(p.enabled===true&&price+((await S.settings()).handling_fee_paise??0)>mrp)S.fail(400,'Handling-inclusive price must not exceed MRP');
  const old=(await S.rest('ep_shop_products','?product_id=eq.'+id))[0],row={title:book.title,price_paise:price,mrp_paise:mrp,packed_grams:grams,track_stock:track,active:p.enabled===true,authorized_for_direct_sale:p.enabled===true,updated_at:new Date().toISOString()};
  if(!track&&delta!==0)S.fail(400,'Stock adjustment must be zero when tracking is off');if(!old){if(delta<0)S.fail(400,'Initial stock cannot be negative');await S.rest('ep_shop_products','',{method:'POST',body:{...row,product_id:id,sku:id,stock_on_hand:delta,reserved_units:0}})}
  else{const next=old.stock_on_hand+delta;if(next<old.reserved_units||next>1000000)S.fail(409,'Cannot reduce stock below held reservations');const result=await S.rest('ep_shop_products','?product_id=eq.'+id+'&stock_on_hand=eq.'+old.stock_on_hand+'&reserved_units=eq.'+old.reserved_units+'&updated_at=eq.'+encodeURIComponent(old.updated_at),{method:'PATCH',body:{...row,stock_on_hand:next},prefer:'return=representation'});if(!result?.length)S.fail(409,'Inventory changed; refresh and retry')}
