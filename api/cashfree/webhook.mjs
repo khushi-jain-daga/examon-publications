@@ -15,7 +15,11 @@ export async function POST(request){
   if(type.includes('REFUND')){
    // A standard refund is independently checked against Cashfree before updating.
    return Response.json({error:'Refund requires manual reconciliation'},{status:503});
-  }else if(['PAYMENT_SUCCESS_WEBHOOK','PAYMENT_FAILED_WEBHOOK','PAYMENT_USER_DROPPED_WEBHOOK'].includes(type))await S.verify(o,event);
+  }else if(['PAYMENT_SUCCESS_WEBHOOK','PAYMENT_FAILED_WEBHOOK','PAYMENT_USER_DROPPED_WEBHOOK'].includes(type)){
+   const verified=await S.verify(o,{requireReporting:true});
+   if(type==='PAYMENT_SUCCESS_WEBHOOK'&&verified.payment_state==='pending')return Response.json({error:'Payment verification pending; retry delivery'},{status:503});
+   if(['expired','review'].includes(verified.payment_state)){const report=await (await import('../../lib/sheets.cjs')).default.syncAfterPayment();if(report.state!=='synced')return Response.json({error:'Order reporting pending; retry delivery'},{status:503})}
+  }
   return Response.json({received:true});
  }catch(e){return Response.json({error:e.status?e.message:'Webhook processing failed'},{status:e.status||500})}
 }
