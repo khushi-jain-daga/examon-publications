@@ -3,6 +3,10 @@ const S=require('../lib/shop.cjs');const T=require('../lib/cashfree-test.cjs');
 module.exports=S.guard(async(req,res)=>{
  const q=new URL(req.url,'https://local.invalid').searchParams,action=q.get('action')||'overview';await S.staff(req);
  if(req.method==='GET'&&action==='checkout-readiness')return S.reply(res,200,await require('../lib/checkout-readiness.cjs').run());
+ if(req.method==='GET'&&action==='catalogue-management'){
+ const [s,products,live]=await Promise.all([S.settings(),S.allRows('ep_shop_products','?order=product_id'),S.rest('ep_publication_live','?id=eq.1&select=payload')]);
+ return S.reply(res,200,{products:products.map(S.productRow),books:(live[0]?.payload?.books||[]).filter(b=>b.status==='published'&&S.directBook(b)).map(b=>({id:String(b.id),title:b.title})),shipping_paise:s.shipping_fee_paise,free_over_paise:s.free_shipping_threshold_paise,checkout_enabled:s.checkout_enabled===true});
+ }
  if(req.method==='GET'&&action==='overview'){
  const [s,products,orders,live,outbox,pins]=await Promise.all([S.settings(),S.allRows('ep_shop_products','?order=product_id'),S.rest('ep_shop_orders','?order=created_at.desc,id&limit=100'),S.rest('ep_publication_live','?id=eq.1&select=payload'),S.rest('ep_shop_notification_outbox','?order=created_at.desc,id&limit=100'),S.configuredMode()==='production'?Promise.resolve([]):S.allRows('ep_shop_serviceability','?enabled=eq.true&order=pin')]);
  const mapped=(await S.labelOrderEnvironments(await S.related(orders))).map(({access_hash,request_hash,...o})=>o);
@@ -21,6 +25,12 @@ module.exports=S.guard(async(req,res)=>{
  }else if(action==='disable-pin'){
   if(p.confirmed!==true)S.fail(400,'Confirmation required');const s=await S.settings();if(s.checkout_enabled)S.fail(409,'Disable checkout before changing serviceability');
   await S.rest('ep_shop_serviceability','?pin=eq.'+S.pin(p.pin),{method:'PATCH',body:{enabled:false,checked_at:new Date().toISOString()}});
+ }else if(action==='delivery-fees'){
+  if(req.headers.origin!==S.baseSite())S.fail(403,'Origin not allowed');const shipping=S.int(p.shipping_paise,0,1000000),free=p.free_over_paise===null?null:S.int(p.free_over_paise,1,100000000);
+  const previous=await S.settings();if(previous.shipping_confirmed!==true)S.fail(409,'Confirm actual delivery arrangements in Commerce Studio first');
+  const result=await S.rest('ep_shop_settings','?id=eq.1',{method:'PATCH',body:{shipping_fee_paise:shipping,free_shipping_threshold_paise:free},prefer:'return=representation'});
+  if(result?.length!==1||result[0].shipping_fee_paise!==shipping||result[0].free_shipping_threshold_paise!==free)S.fail(502,'Delivery fee write not confirmed');
+  return S.reply(res,200,{ok:true,shipping_paise:shipping,free_over_paise:free});
  }else if(action==='settings'){
   const s=await S.settings(),pins=S.configuredMode()==='production'?[]:await S.allRows('ep_shop_serviceability','?enabled=eq.true&order=pin');
   const shipping=p.shipping_paise===null?null:S.int(p.shipping_paise,0,1000000),free=p.free_over_paise===null?null:S.int(p.free_over_paise,1,100000000);
