@@ -93,6 +93,14 @@ class Handler(SimpleHTTPRequestHandler):
             except (ValueError,KeyError,TypeError,json.JSONDecodeError): return self.err(400,'Invalid request')
             except (sqlite3.Error,OSError): return self.err(500,'Local database or storage error')
         if self.command not in ('GET','HEAD'): return self.err(405,'Method not allowed')
+        # Public HTML templates are stored together with the server renderer.
+        candidate=path.lstrip('/')
+        if not candidate: candidate='index.html'
+        elif candidate.endswith('/'): candidate+='index.html'
+        elif not Path(candidate).suffix: candidate+='/index.html'
+        raw=(ROOT/'lib'/'storefront-templates.cjs').read_text(encoding='utf-8')
+        templates=json.loads(raw.split('module.exports=',1)[1].strip().removesuffix(';'))
+        if candidate in templates: return self.send_data(200,templates[candidate].encode('utf-8'),'text/html; charset=utf-8')
         # Serve only storefront assets and public pages, not source/setup/private files.
         if path not in ('/','/index.html','/book.html','/info.html','/robots.txt','/sitemap.xml') and not path.startswith(('/assets/','/books/','/admin/','/our-story/')): return self.err(404,'Not found')
         target=Path(self.translate_path(path)).resolve()

@@ -82,6 +82,258 @@
     {
       "source": "/sitemap-live.xml",
       "destination": "/api/merchant-feed?format=sitemap"
+    },
+    {
+      "source": "/resources/:slug",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=:slug"
+    },
+    {
+      "source": "/resources/:slug/",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=:slug"
+    },
+    {
+      "source": "/",
+      "destination": "/api/storefront?__ep_route=home"
+    },
+    {
+      "source": "/index.html",
+      "destination": "/api/storefront?__ep_route=home"
+    },
+    {
+      "source": "/books/",
+      "destination": "/api/storefront?__ep_route=books"
+    },
+    {
+      "source": "/books",
+      "destination": "/api/storefront?__ep_route=books"
+    },
+    {
+      "source": "/books/index.html",
+      "destination": "/api/storefront?__ep_route=books"
+    },
+    {
+      "source": "/book.html",
+      "destination": "/api/storefront?__ep_route=book"
+    },
+    {
+      "source": "/info.html",
+      "destination": "/api/storefront?__ep_route=info"
+    },
+    {
+      "source": "/knowledge/",
+      "destination": "/api/storefront?__ep_route=knowledge"
+    },
+    {
+      "source": "/knowledge",
+      "destination": "/api/storefront?__ep_route=knowledge"
+    },
+    {
+      "source": "/knowledge/index.html",
+      "destination": "/api/storefront?__ep_route=knowledge"
+    },
+    {
+      "source": "/books/ssc-je-2027-mechanical",
+      "destination": "/api/storefront?__ep_route=book&__ep_slug=ssc-je-2027-mechanical"
+    },
+    {
+      "source": "/books/ssc-je-2027-mechanical/",
+      "destination": "/api/storefront?__ep_route=book&__ep_slug=ssc-je-2027-mechanical"
+    },
+    {
+      "source": "/books/ssc-je-2027-mechanical/index.html",
+      "destination": "/api/storefront?__ep_route=book&__ep_slug=ssc-je-2027-mechanical"
+    },
+    {
+      "source": "/books/ssc-je-2027-civil",
+      "destination": "/api/storefront?__ep_route=book&__ep_slug=ssc-je-2027-civil"
+    },
+    {
+      "source": "/books/ssc-je-2027-civil/",
+      "destination": "/api/storefront?__ep_route=book&__ep_slug=ssc-je-2027-civil"
+    },
+    {
+      "source": "/books/ssc-je-2027-civil/index.html",
+      "destination": "/api/storefront?__ep_route=book&__ep_slug=ssc-je-2027-civil"
+    },
+    {
+      "source": "/books/mechanical-handwritten-notes",
+      "destination": "/api/storefront?__ep_route=book&__ep_slug=mechanical-handwritten-notes"
+    },
+    {
+      "source": "/books/mechanical-handwritten-notes/",
+      "destination": "/api/storefront?__ep_route=book&__ep_slug=mechanical-handwritten-notes"
+    },
+    {
+      "source": "/books/mechanical-handwritten-notes/index.html",
+      "destination": "/api/storefront?__ep_route=book&__ep_slug=mechanical-handwritten-notes"
+    },
+    {
+      "source": "/knowledge/how-to-choose-ssc-je-books/",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=knowledge-how-to-choose-ssc-je-books"
+    },
+    {
+      "source": "/knowledge/how-to-choose-ssc-je-books",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=knowledge-how-to-choose-ssc-je-books"
+    },
+    {
+      "source": "/knowledge/how-to-choose-ssc-je-books/index.html",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=knowledge-how-to-choose-ssc-je-books"
+    },
+    {
+      "source": "/knowledge/how-to-practice-ssc-je-pyqs/",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=knowledge-how-to-practice-ssc-je-pyqs"
+    },
+    {
+      "source": "/knowledge/how-to-practice-ssc-je-pyqs",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=knowledge-how-to-practice-ssc-je-pyqs"
+    },
+    {
+      "source": "/knowledge/how-to-practice-ssc-je-pyqs/index.html",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=knowledge-how-to-practice-ssc-je-pyqs"
+    },
+    {
+      "source": "/knowledge/ssc-je-civil-study-plan/",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=knowledge-ssc-je-civil-study-plan"
+    },
+    {
+      "source": "/knowledge/ssc-je-civil-study-plan",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=knowledge-ssc-je-civil-study-plan"
+    },
+    {
+      "source": "/knowledge/ssc-je-civil-study-plan/index.html",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=knowledge-ssc-je-civil-study-plan"
+    },
+    {
+      "source": "/knowledge/ssc-je-mechanical-study-plan/",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=knowledge-ssc-je-mechanical-study-plan"
+    },
+    {
+      "source": "/knowledge/ssc-je-mechanical-study-plan",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=knowledge-ssc-je-mechanical-study-plan"
+    },
+    {
+      "source": "/knowledge/ssc-je-mechanical-study-plan/index.html",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=knowledge-ssc-je-mechanical-study-plan"
+    },
+    {
+      "source": "/ssc-je-books/",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=ssc-je-books"
+    },
+    {
+      "source": "/ssc-je-books",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=ssc-je-books"
+    },
+    {
+      "source": "/ssc-je-books/index.html",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=ssc-je-books"
+    },
+    {
+      "source": "/mechanical-engineering-books/",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=mechanical-engineering-books"
+    },
+    {
+      "source": "/mechanical-engineering-books",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=mechanical-engineering-books"
+    },
+    {
+      "source": "/mechanical-engineering-books/index.html",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=mechanical-engineering-books"
+    },
+    {
+      "source": "/civil-engineering-books/",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=civil-engineering-books"
+    },
+    {
+      "source": "/civil-engineering-books",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=civil-engineering-books"
+    },
+    {
+      "source": "/civil-engineering-books/index.html",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=civil-engineering-books"
+    },
+    {
+      "source": "/authors/shivam-gupta/",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=authors-shivam-gupta"
+    },
+    {
+      "source": "/authors/shivam-gupta",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=authors-shivam-gupta"
+    },
+    {
+      "source": "/authors/shivam-gupta/index.html",
+      "destination": "/api/storefront?__ep_route=resource&__ep_slug=authors-shivam-gupta"
+    },
+    {
+      "source": "/policies/returns",
+      "destination": "/api/storefront?__ep_route=policy&__ep_slug=returns"
+    },
+    {
+      "source": "/policies/returns/",
+      "destination": "/api/storefront?__ep_route=policy&__ep_slug=returns"
+    },
+    {
+      "source": "/policies/returns/index.html",
+      "destination": "/api/storefront?__ep_route=policy&__ep_slug=returns"
+    },
+    {
+      "source": "/policies/delivery",
+      "destination": "/api/storefront?__ep_route=policy&__ep_slug=delivery"
+    },
+    {
+      "source": "/policies/delivery/",
+      "destination": "/api/storefront?__ep_route=policy&__ep_slug=delivery"
+    },
+    {
+      "source": "/policies/delivery/index.html",
+      "destination": "/api/storefront?__ep_route=policy&__ep_slug=delivery"
+    },
+    {
+      "source": "/policies/privacy",
+      "destination": "/api/storefront?__ep_route=policy&__ep_slug=privacy"
+    },
+    {
+      "source": "/policies/privacy/",
+      "destination": "/api/storefront?__ep_route=policy&__ep_slug=privacy"
+    },
+    {
+      "source": "/policies/privacy/index.html",
+      "destination": "/api/storefront?__ep_route=policy&__ep_slug=privacy"
+    },
+    {
+      "source": "/policies/terms",
+      "destination": "/api/storefront?__ep_route=policy&__ep_slug=terms"
+    },
+    {
+      "source": "/policies/terms/",
+      "destination": "/api/storefront?__ep_route=policy&__ep_slug=terms"
+    },
+    {
+      "source": "/policies/terms/index.html",
+      "destination": "/api/storefront?__ep_route=policy&__ep_slug=terms"
+    },
+    {
+      "source": "/policies/grievance",
+      "destination": "/api/storefront?__ep_route=policy&__ep_slug=grievance"
+    },
+    {
+      "source": "/policies/grievance/",
+      "destination": "/api/storefront?__ep_route=policy&__ep_slug=grievance"
+    },
+    {
+      "source": "/policies/grievance/index.html",
+      "destination": "/api/storefront?__ep_route=policy&__ep_slug=grievance"
+    },
+    {
+      "source": "/our-story",
+      "destination": "/api/storefront?__ep_route=story"
+    },
+    {
+      "source": "/our-story/",
+      "destination": "/api/storefront?__ep_route=story"
+    },
+    {
+      "source": "/our-story/index.html",
+      "destination": "/api/storefront?__ep_route=story"
     }
   ],
   "redirects": [
@@ -175,5 +427,10 @@
       "destination": "/policies/grievance/",
       "permanent": false
     }
-  ]
+  ],
+  "functions": {
+    "api/storefront.js": {
+      "includeFiles": "assets/{seed,core,site}.js"
+    }
+  }
 }

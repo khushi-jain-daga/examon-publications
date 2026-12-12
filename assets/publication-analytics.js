@@ -23,7 +23,7 @@
  if(/^\/commerce\/(?:index\.html)?$/.test(location.pathname))return;
  document.addEventListener('ep-analytics-ready',flush);
  const path=location.pathname,q=new URLSearchParams(location.search);
- if(q.has('preview')||!/^\/(?:index\.html|books\/(?:[a-z0-9-]+\/(?:index\.html)?)?|(?:ssc-je-books|mechanical-engineering-books|civil-engineering-books|authors\/shivam-gupta)\/(?:index\.html)?|knowledge\/(?:[a-z0-9-]+\/)?(?:index\.html)?|our-story\/(?:index\.html)?|news\/examon-publication-launch\/(?:index\.html)?|cart\/(?:index\.html)?|book\.html|policies\/privacy\/(?:index\.html)?)?$/.test(path))return;
+ if(q.has('preview')||!/^\/(?:index\.html|books\/(?:[a-z0-9-]+\/(?:index\.html)?)?|(?:ssc-je-books|mechanical-engineering-books|civil-engineering-books|authors\/shivam-gupta)\/(?:index\.html)?|knowledge\/(?:[a-z0-9-]+\/)?(?:index\.html)?|resources\/[a-z0-9-]+\/(?:index\.html)?|our-story\/(?:index\.html)?|news\/examon-publication-launch\/(?:index\.html)?|cart\/(?:index\.html)?|book\.html|policies\/privacy\/(?:index\.html)?)?$/.test(path))return;
  const privacy=path.startsWith('/policies/'),cart=path.startsWith('/cart/');
  let choice='',active=false,recording=false;try{choice=localStorage.getItem(KEY)||''}catch{}
  const cleanURL=()=>location.origin+location.pathname;
