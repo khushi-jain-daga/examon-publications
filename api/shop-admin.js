@@ -13,21 +13,7 @@ module.exports=S.guard(async(req,res)=>{
  if(action==='order-email-test'){if(req.headers.origin!==S.baseSite())S.fail(403,'Origin not allowed');return S.reply(res,200,await require('../lib/order-email.cjs').test())}
  if(action==='sheet-write-test'){if(req.headers.origin!==S.baseSite())S.fail(403,'Origin not allowed');return S.reply(res,200,await require('../lib/sheets.cjs').testWrite())}
  if(action==='sandbox-create'||action==='sandbox-status'){try{return S.reply(res,200,action==='sandbox-create'?await T.create():await T.status(p.id))}catch(e){return S.reply(res,502,T.diagnostic(e))}}
- if(action==='launch-approved'){
-  if(req.headers.origin!==S.baseSite())S.fail(403,'Origin not allowed');
-  if(p.confirmed!==true)S.fail(400,'Owner launch approval required');
-  if(S.mode()!=='production')S.fail(409,'Select production Cashfree before launching');
-  const s=await S.settings(),catalogue=await S.catalogue();
-  const expected=[{id:'1',price_paise:46000,mrp_paise:50000,grams:500},{id:'2',price_paise:35000,mrp_paise:50000,grams:500}];
-  if(!expected.every(b=>catalogue.products.some(x=>x.id===b.id&&x.available&&x.price_paise===b.price_paise&&x.mrp_paise===b.mrp_paise&&x.grams===b.grams)))S.fail(409,'Both approved books must be saved with confirmed prices, MRP and weight, and be available.');
-  const shipping=S.int(p.shipping_paise,0,1000000),free=p.free_over_paise===null?null:S.int(p.free_over_paise,1,100000000);
-  const version='2026-12-11-review-3';
-  await S.productionPreflight();
-  await S.rest('ep_shop_settings','?id=eq.1',{method:'PATCH',body:{checkout_enabled:true,merchant_confirmed:true,policy_confirmed:true,shipping_confirmed:true,policy_version:version,shipping_fee_paise:shipping,free_shipping_threshold_paise:free}});
-  const verified=await S.catalogue(),stored=await S.settings();
-  if(!verified.enabled||!S.ready(stored)||stored.shipping_fee_paise!==shipping||stored.free_shipping_threshold_paise!==free)S.fail(409,'Launch settings were not verified; inspect saved configuration');
-  return S.reply(res,200,{ok:true,enabled:true,mode:verified.mode});
- }
+ if(action==='launch-approved')S.fail(409,'Use Commerce Studio settings to confirm actual merchant, policies, delivery and checkout configuration.');
  if(action==='add-pins'){
   const pins=Array.isArray(p.pins)?[...new Set(p.pins.map(S.pin))]:[];if(!pins.length||pins.length>1000||p.confirmed!==true)S.fail(400,'Explicitly confirm actual serviceability and enter 1–1000 PIN codes');
   const s=await S.settings();if(s.checkout_enabled)S.fail(409,'Disable checkout before changing serviceability');
